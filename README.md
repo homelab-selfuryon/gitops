@@ -45,20 +45,30 @@ environment without a digest gets no Application. The repository starts out like
 
 ## What `cue cmd render` produces
 
-`out/<cluster>/flux/`: one `OCIRepository` `platform-components` (`<cluster>` artifact by digest, cosign
-verification: subject `platform-components/.github/workflows/release.yaml@refs/heads/main`, `layerSelector` on the tar+gzip layer) and
-a `Kustomization` `set-<set>` per set (path `./<set>/flux`, `wait: true`, ServiceAccount `gitops-root`, `dependsOn`
-the previous set); the `argo-apps` Kustomization (path `./argo` of the `gitops` artifact,
-ServiceAccount `argo-apps`, `dependsOn: set-tenants`).
-`out/<cluster>/argo/`: an `Application` per app and environment it has in `envs` (catalog) and that is released (project `<team>`, source
-`oci://ghcr.io/homelab-selfuryon/<app>/manifests` at the digest, path `<env>`, destination namespace
-`<team>-<env>`, automated sync with prune and self-heal) and an `ApplicationSet` per app with
-`preview` in `envs` (pull request generator, project `<team>-preview`, revision `pr-<n>`, namespace
-`<team>-pr-<n>` created with labels `team` and `env`). Each directory has a `kustomization.yaml`.
+`out/<cluster>/flux/`, applied by the root Kustomization:
+
+- an `OCIRepository` `platform-components`: the `<cluster>` artifact by digest, cosign verification
+  of the subject `platform-components/.github/workflows/release.yaml@refs/heads/main`,
+  `layerSelector` on the tar+gzip layer;
+- a `Kustomization` `set-<set>` per set: path `./<set>/flux`, `wait: true`, ServiceAccount
+  `gitops-root`, `dependsOn` the previous set;
+- the `argo-apps` Kustomization: path `./argo` of the `gitops` artifact, ServiceAccount `argo-apps`,
+  `dependsOn: set-tenants`.
+
+`out/<cluster>/argo/`:
+
+- an `Application` per app and environment that is in its `envs` (catalog) and released: project
+  `<team>`, source `oci://ghcr.io/homelab-selfuryon/<app>/manifests` at the digest, path `<env>`,
+  namespace `<team>-<env>`, automated sync with prune and self-heal;
+- an `ApplicationSet` per app with `preview` in `envs`: pull request generator, project
+  `<team>-preview`, revision `pr-<n>`, namespace `<team>-pr-<n>` created with the labels `team` and
+  `env`.
+
+Each directory has a `kustomization.yaml`.
 
 Argo CD OCI sources (checked against the Argo CD docs): `repoURL` takes the `oci://` scheme,
-`targetRevision` a tag or a digest, `path` a directory inside the single tar+gzip layer. Public
-GHCR packages need no repository registration; private ones need a repository of type `oci`.
+`targetRevision` a tag or a digest, `path` a directory inside the single tar+gzip layer. Public GHCR
+packages need no repository registration; private ones need a repository of type `oci`.
 
 ## Adding things
 
@@ -70,10 +80,18 @@ GHCR packages need no repository registration; private ones need a repository of
 
 ## Checks
 
-`.github/workflows/verify.yaml` (this repository's own workflow, job `gitops verify`) runs on every PR: who changed what, layout,
-`cue fmt`/`vet`/`render`, kubeconform, signature and identity of every referenced artifact (platform: platform-components release.yaml on main; app releases: github-workflows + the `refs/tags/<version>` ref), Kyverno,
-object diff as a comment. A release PR from the bot may touch exactly one version file
-(`scripts/gitops_checks.py`, taken from the base branch). Locally:
+`.github/workflows/verify.yaml` (this repository's own workflow, job `gitops verify`) runs on every
+PR:
+
+- who changed what, and the layout;
+- `cue fmt`, `vet` and `render`, kubeconform, Kyverno;
+- the signature and identity of every referenced artifact: the platform's from
+  `platform-components` `release.yaml` on `main`, an app's from `github-workflows` with the
+  `refs/tags/<version>` ref;
+- the object diff, as a comment.
+
+A release PR from the bot may touch exactly one version file (`scripts/gitops_checks.py`, taken
+from the base branch). Locally:
 
 ```
 devenv shell                                   # direnv: .envrc
@@ -81,18 +99,22 @@ devenv test            # treefmt, cue vet, unit tests, render with sample digest
 bash scripts/check-components-contract.sh <platform-components>/out/<cluster> <cluster>
 ```
 
-License: Apache-2.0.
-
 ## Where apps come from
 
-`catalog.json` (the `catalog` repository's output, the same file platform-terraform and
-platform-components read). `registry.cue` builds `apps` from it and embeds every version file
-(`@embed(glob=...)`), so no file here names an app by hand. `gitops_checks.py layout` makes sure
-`apps/` and the CODEOWNERS block match the catalog; `sync` makes them match. When `catalog.json`
-changes, `gitops-verify` checks every app's team against its repository's `owner-team` property:
-platform-terraform applies the catalog first. Platform approves (CODEOWNERS).
+From `catalog.json`, the `catalog` repository's output (the same file platform-terraform and
+platform-components read).
+
+- `registry.cue` builds `apps` from it and embeds every version file (`@embed(glob=...)`), so no
+  file here names an app by hand.
+- `gitops_checks.py layout` checks that `apps/` and the CODEOWNERS block match the catalog; `sync`
+  makes them match.
+- When `catalog.json` changes, `gitops-verify` checks every app's team against its repository's
+  `owner-team` property, so platform-terraform applies the catalog first.
+- The platform approves these PRs (CODEOWNERS).
 
 ## Updating the tools
 
 `update.yaml` runs `devenv update` weekly and opens a PR (octo-sts identity `devenv-update`, policy in
 `.github/chainguard/`), because Renovate has no devenv manager. Renovate config: `.github/renovate.json`.
+
+License: Apache-2.0.
