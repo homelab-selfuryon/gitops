@@ -9,28 +9,16 @@ holds only data and a small CUE render:
 - the render from that data to Flux `OCIRepository`/`Kustomization` and Argo CD
   `Application`/`ApplicationSet` objects.
 
-On merge to `main` the render is pushed per cluster as a signed OCI artifact (`.github/workflows/publish.yaml`, signed in that job itself so the certificate subject is `gitops/.github/workflows/publish.yaml@refs/heads/main`)
-(`ghcr.io/homelab-selfuryon/gitops/<cluster>:main`); Flux pulls it with cosign verification. Argo CD
-has no git access at all.
+On merge to `main` the render is pushed per cluster as a signed OCI artifact,
+`ghcr.io/homelab-selfuryon/gitops/<cluster>:main`. It is signed in the publishing job itself
+(`.github/workflows/publish.yaml`), so the certificate subject is
+`gitops/.github/workflows/publish.yaml@refs/heads/main`; Flux pulls the artifact and verifies
+exactly that. Argo CD has no git access at all.
 
-```mermaid
----
-config:
-  flowchart:
-    wrappingWidth: 260
----
-flowchart TB
-    pc["<b>platform-components</b>"] -->|release| sets["PR: clusters/&lt;c&gt;/<br/>releases.json<br/>platform approves"]
-    apps["<b>app repositories</b>"] -->|release| stg["PR: apps/&lt;team&gt;/&lt;app&gt;/<br/>staging.json<br/>auto-merge"]
-    apps -->|promote| prod["PR: apps/&lt;team&gt;/&lt;app&gt;/<br/>prod.json<br/>team approves"]
-
-    subgraph after["after merge"]
-        direction LR
-        publish["publish<br/>signed OCI per cluster"] --> flux["Flux"] --> argo["Argo CD"]
-    end
-
-    sets & stg & prod --> after
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/homelab-selfuryon/meta/main/diagrams/gitops-prs-dark.png">
+  <img alt="Three kinds of PR reach gitops: a platform-components release changes clusters/<cluster>/releases.json and the platform approves it; an app release changes apps/<team>/<app>/staging.json and auto-merges after checks; an app promote changes prod.json and the team approves it. After merge gitops publishes a signed artifact per cluster, Flux verifies and applies it, Argo CD syncs each app as its team." src="https://raw.githubusercontent.com/homelab-selfuryon/meta/main/diagrams/gitops-prs-light.png">
+</picture>
 
 Rollback is a revert of the PR. The design is in `meta/delivery.md` (gitops layout, Flux object names).
 
