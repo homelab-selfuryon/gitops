@@ -13,4 +13,4 @@ jobs:
       contents: read
       id-token: write # octo-sts (policy: .github/chainguard/devenv-update.sts.yaml)
     # Renovate will pin this to a SHA after the first release of github-workflows.
-    uses: homelab-selfuryon/github-workflows/.github/workflows/devenv-update.yaml@e7d5b1ed978b67aa2becd08d15d89537d11ec979 # v1.1.2
+    uses: homelab-selfuryon/github-workflows/.github/workflows/devenv-update.yaml@c3c7fe79396405989cbef0eca743e2f810389842 # v1.2.0
