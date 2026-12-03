@@ -173,23 +173,31 @@ jobs:
                 # a fork is reachable by SHA through github-workflows too and then looks like ours in
                 # the certificate. So the commit the workflow ran from (Build Signer Digest, OID
                 # 1.3.6.1.4.1.57264.1.10) of every signature on the artifact must be on its main.
-                shas=$(oras discover --format json --artifact-type application/vnd.dev.sigstore.bundle.v0.3+json "${artifact}@${digest}" |
+                # And the commit it built (Source Repository Digest, 1.3.6.1.4.1.57264.1.13) must be
+                # on the app's main: app-release refuses a tag elsewhere, this checks it again from
+                # the signature, independently of the workflow.
+                certs=$(oras discover --format json --artifact-type application/vnd.dev.sigstore.bundle.v0.3+json "${artifact}@${digest}" |
                   jq -r '.referrers[]?.digest' |
                   while read -r ref; do
                     layer=$(oras manifest fetch "${artifact}@${ref}" | jq -r '.layers[0].digest')
                     oras blob fetch --output - "${artifact}@${layer}" |
                       jq -r '.verificationMaterial | (.certificate // .x509CertificateChain.certificates[0]).rawBytes' |
-                      base64 -d | openssl x509 -inform DER -noout -text |
-                      grep -A1 -F '1.3.6.1.4.1.57264.1.10:' | tail -n1 | grep -oE '[0-9a-f]{40}'
-                  done | sort -u)
-                [[ -n "$shas" ]] || { echo "::error::${artifact}@${digest}: no signature with a workflow commit"; exit 1; }
-                for sha in $shas; do
-                  status=$(gh api "repos/homelab-selfuryon/github-workflows/compare/${sha}...main" --jq .status)
+                      base64 -d | openssl x509 -inform DER -noout -text
+                  done)
+                oid_shas() { grep -A1 -F "$1:" <<<"$certs" | grep -oE '[0-9a-f]{40}' | sort -u || true; }
+                on_main() { # <repo> <sha> <what>
+                  local status
+                  status=$(gh api "repos/$1/compare/$2...main" --jq .status 2>/dev/null) || status="not found"
                   if [[ "$status" != ahead && "$status" != identical ]]; then
-                    echo "::error::${artifact}@${digest} was signed by github-workflows@${sha}, which is not on its main (${status})"
+                    echo "::error::${artifact}@${digest}: $3 $1@$2 is not on its main (${status})"
                     exit 1
                   fi
-                done
+                }
+                shas=$(oid_shas 1.3.6.1.4.1.57264.1.10)
+                sources=$(oid_shas 1.3.6.1.4.1.57264.1.13)
+                [[ -n "$shas" && -n "$sources" ]] || { echo "::error::${artifact}@${digest}: no signature with a workflow and a source commit"; exit 1; }
+                for sha in $shas; do on_main homelab-selfuryon/github-workflows "$sha" "signed by"; done
+                for sha in $sources; do on_main "$repo" "$sha" "built from"; done
               else
                 # Signed by platform-components' own release job on main.
                 cosign verify \
