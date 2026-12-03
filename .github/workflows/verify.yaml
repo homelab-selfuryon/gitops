@@ -262,6 +262,18 @@ jobs:
             echo "::notice::no app objects of built-in kinds to check"
             exit 0
           fi
+          # The CLI does not know namespace labels; without them the tenant policies (selected by
+          # team and env) do not apply and platform-images (namespaces without a team) does. The
+          # labels are the ones platform-components gives <team>-<env>.
+          values="$RUNNER_TEMP/kyverno-values.yaml"
+          {
+            printf 'apiVersion: cli.kyverno.io/v1alpha1\nkind: Value\nmetadata:\n  name: values\nnamespaceSelector:\n'
+            for ns in $(printf '%s\n' "${resources[@]}" | xargs -r yq -N '.metadata.namespace // ""' | sort -u); do
+              [[ "$ns" =~ ^([a-z][a-z0-9-]{1,30})-(staging|prod)$ ]] || { echo "::error::unexpected namespace ${ns}" >&2; exit 1; }
+              printf '  - name: %s\n    labels:\n      homelab-selfuryon.github.io/team: %s\n      homelab-selfuryon.github.io/env: %s\n' \
+                "$ns" "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}"
+            done
+          } > "$values"
           for rel in base/clusters/*/releases.json; do
             cluster=$(basename "$(dirname "$rel")")
             digest=$(jq -r '.digest // empty' "$rel")
@@ -281,7 +293,7 @@ jobs:
             fi
             out="$RUNNER_TEMP/kyverno-${cluster}.txt"
             # kyverno apply exits 1 on errors and failures alike: the summary line decides.
-            (cd head && devenv shell -- kyverno apply "$policies" "${checked[@]}") > "$out" 2>&1 || true
+            (cd head && devenv shell -- kyverno apply "$policies" "${checked[@]}" --values-file "$values") > "$out" 2>&1 || true
             summary=$(grep -E '^pass: [0-9]+, fail: [0-9]+' "$out" | tail -1 || true)
             if [[ -z $summary ]]; then
               cat "$out"; echo "::error::${cluster}: kyverno did not complete"; status=1; continue
@@ -345,7 +357,7 @@ jobs:
     name: Lint workflows
     permissions:
       contents: read
-    uses: homelab-selfuryon/github-workflows/.github/workflows/lint-workflows.yaml@c3c7fe79396405989cbef0eca743e2f810389842 # v1.2.0
+    uses: homelab-selfuryon/github-workflows/.github/workflows/lint-workflows.yaml@a79ed6f0ee22f5d8334a9aadc63c3c5c7694ade7 # v1.2.1
 
   # The single required status check (branch ruleset).
   final-check:
