@@ -149,12 +149,20 @@ jobs:
           while read -r item; do
             artifact=$(jq -r .artifact <<<"$item"); tag=$(jq -r .tag <<<"$item")
             digest=$(jq -r .digest <<<"$item"); workflow=$(jq -r .workflow <<<"$item")
-            repo=$(jq -r .repo <<<"$item")
+            repo=$(jq -r .repo <<<"$item"); commit=$(jq -r '.commit // empty' <<<"$item")
             [[ "$artifact" =~ ^ghcr\.io/homelab-selfuryon/[a-z0-9/-]+$ ]]
             [[ "$tag" =~ ^[0-9A-Za-z._-]+$ ]]
             [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
             [[ "$workflow" =~ ^(app-release|components-release)$ ]]
             [[ "$repo" =~ ^homelab-selfuryon/[a-z0-9-]+$ ]]
+            # The commit the file names (git.commit) must be the source commit of a signature that
+            # passes the identity checks below (cosign matches it against the certificate), so a
+            # reader can trust the file's link to the code.
+            sha_args=()
+            if [[ -n "$commit" ]]; then
+              [[ "$commit" =~ ^[0-9a-f]{40}$ ]]
+              sha_args=(--certificate-github-workflow-sha "$commit")
+            fi
             if [[ "$verify" == 1 ]]; then
               resolved=$(oras resolve "${artifact}:${tag}")
               if [[ "$resolved" != "$digest" ]]; then
@@ -168,6 +176,7 @@ jobs:
                   --certificate-identity-regexp "^https://github\.com/homelab-selfuryon/github-workflows/\.github/workflows/app-release\.yaml@.+\$" \
                   --certificate-github-workflow-repository "$repo" \
                   --certificate-github-workflow-ref "refs/tags/${tag}" \
+                  "${sha_args[@]}" \
                   "${artifact}@${digest}" > /dev/null
                 # Callers pin github-workflows by commit, and the identity accepts any ref. A commit of
                 # a fork is reachable by SHA through github-workflows too and then looks like ours in
@@ -205,9 +214,10 @@ jobs:
                   --certificate-identity "https://github.com/homelab-selfuryon/platform-components/.github/workflows/release.yaml@refs/heads/main" \
                   --certificate-github-workflow-repository "$repo" \
                   --certificate-github-workflow-ref refs/heads/main \
+                  "${sha_args[@]}" \
                   "${artifact}@${digest}" > /dev/null
               fi
-              echo "verified ${artifact}@${digest} (${tag}, ${workflow}, ${repo})"
+              echo "verified ${artifact}@${digest} (${tag}, ${workflow}, ${repo}${commit:+@${commit}})"
             fi
             name=$(echo "${artifact#ghcr.io/homelab-selfuryon/}" | tr '/' '-')-$(jq -r .file <<<"$item" | tr '/.' '--')
             dir="$outdir/$name"; raw=$(mktemp -d)

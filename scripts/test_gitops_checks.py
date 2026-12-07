@@ -106,6 +106,45 @@ class Artifacts(unittest.TestCase):
 
 
 
+class Source(unittest.TestCase):
+    C = "0123456789abcdef0123456789abcdef01234567"
+
+    def collect(self, staging: dict, release: dict) -> list[dict]:
+        files = dict(GOOD)
+        files[ST] = json.dumps({"version": "v1.2.0", "digest": D, **staging})
+        files["clusters/alpha-01/releases.json"] = json.dumps({"version": "0123456789abcdef", "digest": D, **release})
+        apps = {"notes/notes-api": {"repo": "homelab-selfuryon/notes-api"}}
+        with tempfile.TemporaryDirectory() as d:
+            root = pathlib.Path(d)
+            tree(root, files)
+            return g.artifacts(root, [ST, "clusters/alpha-01/releases.json"], apps)
+
+    def test_without_source(self):
+        self.assertEqual([a["commit"] for a in self.collect({}, {})], ["", ""])
+
+    def test_commit_passed_on(self):
+        got = self.collect(
+            {"artifact": "ghcr.io/homelab-selfuryon/notes-api/manifests",
+             "git": {"repo": "homelab-selfuryon/notes-api", "commit": self.C}},
+            {"artifact": "ghcr.io/homelab-selfuryon/platform-components/alpha-01",
+             "git": {"repo": "homelab-selfuryon/platform-components", "commit": self.C,
+                     "changes": "https://github.com/homelab-selfuryon/platform-components/compare/a...b"}},
+        )
+        self.assertEqual([a["commit"] for a in got], [self.C, self.C])
+
+    def test_wrong_artifact(self):
+        with self.assertRaises(SystemExit):
+            self.collect({"artifact": "ghcr.io/homelab-selfuryon/notes-stats/manifests"}, {})
+
+    def test_wrong_repo(self):
+        with self.assertRaises(SystemExit):
+            self.collect({}, {"git": {"repo": "homelab-selfuryon/notes-api", "commit": self.C}})
+
+    def test_short_commit(self):
+        with self.assertRaises(SystemExit):
+            self.collect({"git": {"repo": "homelab-selfuryon/notes-api", "commit": "0123456"}}, {})
+
+
 class Register(unittest.TestCase):
     def test_devenv_update(self):
         self.assertEqual(g.check_release_pr("chore/devenv-update", g.BOT, ["devenv.lock"]), [])

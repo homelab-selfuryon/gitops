@@ -205,6 +205,25 @@ def check_clusters(root: pathlib.Path) -> list[str]:
     return errors
 
 
+COMMIT = re.compile(r"^[0-9a-f]{40}$")
+
+
+def source(path: str, data: dict, artifact: str, repo: str) -> str:
+    """The commit a release file names (git.commit), "" when it names none.
+
+    `artifact` and `git.repo` are for people reading the file; they must say what verify checks
+    anyway, so a wrong one fails here rather than misleading a reader.
+    """
+    if "artifact" in data and data["artifact"] != artifact:
+        raise SystemExit(f"{path}: artifact is {data['artifact']}, the release is {artifact}")
+    git = data.get("git")
+    if git is None:
+        return ""
+    if not isinstance(git, dict) or git.get("repo") != repo or not COMMIT.match(str(git.get("commit", ""))):
+        raise SystemExit(f"{path}: git must name {repo} and a full commit SHA, got {git}")
+    return git["commit"]
+
+
 def artifacts(root: pathlib.Path, files: list[str], apps: dict) -> list[dict]:
     """What the registry must confirm for the version files in `files` (paths relative to root).
 
@@ -220,9 +239,10 @@ def artifacts(root: pathlib.Path, files: list[str], apps: dict) -> list[dict]:
             key = f"{m['team']}/{m['app']}"
             if key not in apps:
                 raise SystemExit(f"{path}: {key} is not a registered app")
+            artifact = f"{REGISTRY}/{m['app']}/manifests"
             out.append({
                 "file": path,
-                "artifact": f"{REGISTRY}/{m['app']}/manifests",
+                "artifact": artifact,
                 # The artifact holds every environment; this file moves only this one.
                 "env": m["env"],
                 "team": m["team"],
@@ -230,6 +250,7 @@ def artifacts(root: pathlib.Path, files: list[str], apps: dict) -> list[dict]:
                 "digest": data["digest"],
                 "workflow": "app-release",
                 "repo": apps[key]["repo"],
+                "commit": source(path, data, artifact, apps[key]["repo"]),
             })
         elif m := CLUSTER_FILE.match(path):
             data = read_json(root / path)
@@ -253,6 +274,7 @@ def artifacts(root: pathlib.Path, files: list[str], apps: dict) -> list[dict]:
                     "digest": rel["digest"],
                     "workflow": "components-release",
                     "repo": "homelab-selfuryon/platform-components",
+                    "commit": source(path, rel, artifact, "homelab-selfuryon/platform-components"),
                 })
     return out
 
