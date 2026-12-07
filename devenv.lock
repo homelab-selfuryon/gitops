@@ -3,11 +3,11 @@
     "devenv": {
       "locked": {
         "dir": "src/modules",
-        "lastModified": 1796061444,
-        "narHash": "sha256-70mBPJ2uoMykwTHsfJqo0h5DZXj09mG/B0Jw3feesBw=",
+        "lastModified": 1796657881,
+        "narHash": "sha256-TjroG6gYiQck2cMiDCldPdFniM4N3mDmFA6Is2wuc08=",
         "owner": "cachix",
         "repo": "devenv",
-        "rev": "20c3e819c572af2956a421ce2beb27ce3a6db064",
+        "rev": "10658d8afa3234de288337fe67a970f347ca178e",
         "type": "github"
       },
       "original": {
@@ -93,16 +93,16 @@
     "platform-kit": {
       "flake": false,
       "locked": {
-        "lastModified": 1795623031,
-        "narHash": "sha256-bKbERr9Ffxhg4fo90ehc83Fw4S6bJcwEMe+UshapmtM=",
+        "lastModified": 1796254378,
+        "narHash": "sha256-S6R3Rr6J7A+4Q8ltl6xTTh4bBy+7GG+VMP4iqPVpZkU=",
         "owner": "homelab-selfuryon",
         "repo": "platform-kit",
-        "rev": "b556852fe36c0588e0cad7227fa490146442aa0f",
+        "rev": "a0b393ddc2b1c8cbfcb848242c6cdd4de8f49495",
         "type": "github"
       },
       "original": {
         "owner": "homelab-selfuryon",
-        "ref": "v0.2.0",
+        "ref": "v0.3.0",
         "repo": "platform-kit",
         "type": "github"
       }
@@ -123,11 +123,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795894162,
-        "narHash": "sha256-gd/ELBtxxNGVD6f4pGBsQw3E/Yd6u0qfbZHT2E7NGvQ=",
+        "lastModified": 1796276933,
+        "narHash": "sha256-E2C564piKu5af5zZVZh2xQjz/eH45Dj8o8xRGfzT5L0=",
         "owner": "numtide",
         "repo": "treefmt-nix",
-        "rev": "36bb2486e0426bb2b4bee60f62378aa45f8a74e2",
+        "rev": "6a8b297e5511e51b6da5b6c72de8ff85aba1dcaf",
         "type": "github"
       },
       "original": {
