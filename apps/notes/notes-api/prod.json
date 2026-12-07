@@ -1,4 +1,10 @@
 {
-  "version": "v0.2.3",
-  "digest": "sha256:9d51901b910020c2a8535740999fdcdb20c2b5128e74d14bab0b6050179b71b7"
+  "artifact": "ghcr.io/homelab-selfuryon/notes-api/manifests",
+  "version": "v0.2.4",
+  "digest": "sha256:16d368657d876db2f1480ff37669a91d0a1a21c9e6f32d4e4ee4c275f4633ac0",
+  "git": {
+    "repo": "homelab-selfuryon/notes-api",
+    "commit": "a15c723c6e71853264cab98aec2a3a4c04435306",
+    "changes": "https://github.com/homelab-selfuryon/notes-api/compare/v0.2.3...v0.2.4"
+  }
 }
