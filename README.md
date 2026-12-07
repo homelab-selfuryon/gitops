@@ -34,6 +34,9 @@ clusters/<c>/cluster.cue         name, set order
 clusters/<c>/releases.json       {"version": "<hash>", "digest": "sha256:..."}  (the platform artifact)
 apps/<team>/<app>/staging.json   {"version": "v1.2.0", "digest": "sha256:..."}
 apps/<team>/<app>/prod.json      same shape
+                                 each may also name its source: "artifact" (the OCI repository),
+                                 "git": {"repo", "commit", "changes"} (a compare link); verify
+                                 requires git.commit to be the signed source commit
 devenv.nix, devenv.yaml, devenv.lock   cue v0.18.0, kubeconform, kyverno, ...; treefmt + hooks
 scripts/                         gitops_checks.py (+ tests), test-render.sh, check-components-contract.sh
 .github/chainguard/              octo-sts trust policies

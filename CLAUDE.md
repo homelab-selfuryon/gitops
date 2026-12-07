@@ -28,7 +28,7 @@ devenv test                          # treefmt, vet, unit tests, sample render, 
 
 ## Conventions
 
-- Version files (`releases.json` too: one platform artifact per cluster) are data: `{}` (unreleased) or `{"version", "digest"}`; never hand-edit them except
+- Version files (`releases.json` too: one platform artifact per cluster) are data: `{}` (unreleased) or `{"version", "digest"}`, optionally with `artifact` and `git` (`repo`, `commit`, `changes`) for readers; never hand-edit them except
   to roll back. A release PR may change one file only; `scripts/gitops_checks.py` enforces it.
 - CUE language v0.18: no `K=string` aliases (use `~`).
 - Apps come from `catalog.json` (a `catalog/sync` PR from the `catalog` repository); version files
