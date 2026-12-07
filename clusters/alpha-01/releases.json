@@ -4,6 +4,7 @@
   "digest": "sha256:f7862f58ef5764b229b17bf40504a90fcdd796e763f3498232d5287241b38cf9",
   "git": {
     "repo": "homelab-selfuryon/platform-components",
-    "commit": "857a7ffa6521545ee2edbbe8ba4d6e5297cb6250"
+    "commit": "f9a2c6f4193a842d2b9c10d1dfef33a8ce3d0bba",
+    "changes": "https://github.com/homelab-selfuryon/platform-components/compare/857a7ffa6521545ee2edbbe8ba4d6e5297cb6250...f9a2c6f4193a842d2b9c10d1dfef33a8ce3d0bba"
   }
 }
