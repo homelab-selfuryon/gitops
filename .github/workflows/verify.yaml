@@ -340,7 +340,7 @@ jobs:
           head: ${{ runner.temp }}/diff/head
           base: ${{ runner.temp }}/diff/base
 
-      - uses: int128/comment-action@f48c228ccb7b328203774301f738243579d65e9c # v1.81.0
+      - uses: int128/comment-action@6c76081407e6dd66b6290092bca53bc0e522eab6 # v1.82.0
         if: steps.diff.outputs.comment-body != ''
         with:
           update-if-exists: replace
