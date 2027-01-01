@@ -16,7 +16,7 @@ on:
 permissions: {}
 
 env:
-  DEVENV_VERSION: v2.4.0
+  DEVENV_VERSION: v2.5.0
   REGISTRY: ghcr.io/homelab-selfuryon
 
 jobs:
