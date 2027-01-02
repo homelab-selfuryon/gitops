@@ -1,10 +1,10 @@
 {
   "artifact": "ghcr.io/homelab-selfuryon/platform-components/alpha-01",
-  "version": "c63ec8c086d7a76e",
-  "digest": "sha256:8eb585f11086e5c90b7a4ca277bddba77544feaf220dbba9444bd2e3d1522798",
+  "version": "a1a58f4d4c781c1e",
+  "digest": "sha256:180a7b469a658c126f144b823fd511a8f7d7d6793054ceca4410d10fe1865ce2",
   "git": {
     "repo": "homelab-selfuryon/platform-components",
-    "commit": "f98768f256a9cb90b888e26ea13eb09d55c73e2e",
-    "changes": "https://github.com/homelab-selfuryon/platform-components/compare/430ced6334f8f605965fca79622a904c459a7790...f98768f256a9cb90b888e26ea13eb09d55c73e2e"
+    "commit": "e4e7594ecf593177f4dee5d1f6ad9ab5de821b2d",
+    "changes": "https://github.com/homelab-selfuryon/platform-components/compare/f98768f256a9cb90b888e26ea13eb09d55c73e2e...e4e7594ecf593177f4dee5d1f6ad9ab5de821b2d"
   }
 }
